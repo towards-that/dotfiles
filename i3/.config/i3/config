@@ -1,4 +1,4 @@
-set $mod Mod5
+set $mod Mod4
 
 # Window borders
 for_window [class="^.*"] border pixel 2
@@ -28,9 +28,14 @@ bindsym $mod+d exec rofi -show combi
 exec_always --no-startup-id xinput set-prop "SYNA3091:00 06CB:82F5 Touchpad" "libinput Natural Scrolling Enabled" 1
 exec_always --no-startup-id xinput set-prop "SYNA3091:00 06CB:82F5 Touchpad" "libinput Tapping Enabled" 1
 exec_always --no-startup-id xinput set-prop "SYNA3091:00 06CB:82F5 Touchpad" "libinput Scrolling Pixel Distance" 50
-
+exec_always --no-startup-id xinput set-prop "ArcticFox-BTM Mouse" "libinput Accel Profile Enabled" 0, 1
 # Power menu
 bindsym $mod+Shift+s exec --no-startup-id ~/.config/rofi/powermenu.sh
+
+#test-temp
+#bindsym $mod+Tab exec --no-startup-id ~/.local/bin/i3-mru ta
+#bindsym $mod+Tab exec --no-startup-id sh -c 'echo "TAB" >> /tmp/i3-test'
+#bindsym --release $mod exec --no-startup-id sh -c 'echo "RELEASE" >> /tmp/i3-test'
 
 # Clipboard manager
 exec --no-startup-id copyq
@@ -51,11 +56,13 @@ exec_always feh --bg-scale ~/Pictures/wallpaper1.png
 exec --no-startup-id dex --autostart --environment i3
 
 # Lock screen on suspend/idle
-exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock --nofork
+exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock -c 000000 --nofork
 
 # Workspace navigation
-bindsym $mod+Tab workspace next
-bindsym $mod+Shift+Tab workspace prev
+exec --no-startup-id ~/.local/src/i3-mru/mru-daemon
+bindsym $mod+Tab exec --no-startup-id ~/.local/src/i3-mru/mru-tab
+#bindsym $mod+Tab workspace next
+#bindsym $mod+Shift+Tab workspace prev
 
 # Window navigation
 bindsym Mod1+Tab focus next
