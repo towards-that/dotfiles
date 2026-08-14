@@ -187,3 +187,4 @@ export PATH="/usr/sbin:/sbin:$PATH"
 function precmd() {
   echo -ne '\e[6 q'
 }
+. "/home/skn/.deno/env"

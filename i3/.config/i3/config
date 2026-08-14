@@ -59,14 +59,13 @@ exec --no-startup-id dex --autostart --environment i3
 exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock -c 000000 --nofork
 
 # Workspace navigation
-exec --no-startup-id ~/.local/src/i3-mru/mru-daemon
-bindsym $mod+Tab exec --no-startup-id ~/.local/src/i3-mru/mru-tab
+bindsym $mod+Tab workspace back_and_forth
 #bindsym $mod+Tab workspace next
 #bindsym $mod+Shift+Tab workspace prev
 
 # Window navigation
-bindsym Mod1+Tab focus next
-bindsym Mod1+Shift+Tab focus prev
+#bindsym Mod1+Tab focus next
+#bindsym Mod1+Shift+Tab focus prev
 
 # Network
 exec --no-startup-id nm-applet
@@ -205,6 +204,7 @@ bindsym $mod+r mode "resize"
 
 # Open Thunar as floating
 for_window [class="Thunar"] floating enable
+for_window [class="copyq"] floating enable, resize set 500 600
 
 # Window colors
 client.focused          #a3a3ab  #1e1e2e  #cdd6f4  #cdd6f4   #464757
