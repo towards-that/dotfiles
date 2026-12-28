@@ -3,6 +3,7 @@
 My personal Linux configuration files, maintained and adapted to my workflow.
 
 This repository originally started as a fork of my friend's dotfiles. Since then, I've made many changes, added my own configurations, and adapted most of the setup to suit my preferences. 
+
 Original dotfiles: [ruthlesscalm's repository](https://github.com/ruthlesscalm/dotfiles)
 
 ## Contents
@@ -58,8 +59,5 @@ stow */
 ## Credits
 
 - Original dotfiles: [ruthlesscalm's repository](https://github.com/ruthlesscalm/dotfiles)
-- Neovim configuration: Based on the original configuration, with ongoing personal modifications.
 
----
 
-Currently Maintained by [towards-that](https://github.com/towards-that).
