@@ -23,7 +23,7 @@ exec --no-startup-id dbus-update-activation-environment --systemd DISPLAY XAUTHO
 
 # Notifications
 exec --no-startup-id dunst
-exec --no-startup-id $scripts/battery-notify
+exec --no-startup-id systemctl --user start battery-notify.service
 
 # Authentication agent
 exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
@@ -268,27 +268,27 @@ for_window [class="copyq"] floating enable, resize set 500 600
 # Window title formatting
 for_window [class=".*"] title_format "  %title"
 
-
-# POWER MANAGEMENT
-
-# Disable X11 screensaver
-exec --no-startup-id xset s off
-
-# Display power management
-exec --no-startup-id xset dpms 600 600 600
-
-# Manual lock
+# Power management
 bindsym $mod+z exec --no-startup-id $scripts/lockscreen.sh
 
-# Lock before system sleep
 exec --no-startup-id xss-lock --transfer-sleep-lock -- $scripts/lockscreen.sh
 
-# Lock after 5 minutes of inactivity
-exec --no-startup-id xidlehook --detect-sleep --not-when-fullscreen --timer 300 "$HOME/.config/scripts/lockscreen.sh" ''
+exec --no-startup-id $scripts/idle-manager 10
 
-# Suspend after 10 minutes of inactivity
-exec --no-startup-id xautolock -time 10 -locker 'systemctl suspend-then-hibernate'
+# Idle timeout selection
+set $mode_idle Power: [1] 10min [2] 30min [3] 60min [4] Off
 
+mode "$mode_idle" {
+    bindsym 1 exec --no-startup-id $scripts/idle-manager 10, mode "default"
+    bindsym 2 exec --no-startup-id $scripts/idle-manager 30, mode "default"
+    bindsym 3 exec --no-startup-id $scripts/idle-manager 60, mode "default"
+    bindsym 4 exec --no-startup-id $scripts/idle-manager off, mode "default"
+
+    bindsym Escape mode "default"
+    bindsym Return mode "default"
+}
+
+bindsym $mod+Shift+z mode "$mode_idle"
 
 # I3 SESSION CONTROLS
 

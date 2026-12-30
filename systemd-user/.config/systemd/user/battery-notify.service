@@ -1,0 +1,9 @@
+[Unit]
+Description=Battery monitoring and low battery notifications
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.config/scripts/battery-notify
+Restart=on-failure
+RestartSec=5

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+MODE="${1:-10}"
+
+case "$MODE" in
+    10|30|60|off) ;;
+    *)
+        echo "Usage: idle-manager {10|30|60|off}"
+        exit 1
+        ;;
+esac
+
+# Stop existing idle managers
+pkill -u "$UID" -x xautolock || true
+pkill -u "$UID" -x xidlehook || true
+
+# Disable X11 screensaver
+xset s off
+
+if [[ "$MODE" == "off" ]]; then
+    xset -dpms
+
+    notify-send -i battery \
+        "Power Management" \
+        "Automatic lock and suspend disabled."
+
+    exit 0
+fi
+
+LOCK_TIME=300
+SUSPEND_TIME=$((MODE * 60))
+
+# Manage display power using the selected timeout
+xset +dpms
+xset dpms "$SUSPEND_TIME" "$SUSPEND_TIME" "$SUSPEND_TIME"
+
+# Automatic screen lock
+xidlehook \
+    --detect-sleep \
+    --not-when-fullscreen \
+    --not-when-audio \
+    --timer "$LOCK_TIME" \
+    '"$HOME/.config/scripts/lockscreen.sh"' '' &
+
+# Automatic suspension
+xidlehook \
+    --detect-sleep \
+    --not-when-fullscreen \
+    --not-when-audio \
+    --timer "$SUSPEND_TIME" \
+    'systemctl suspend-then-hibernate' '' &
+
+notify-send -i battery \
+    "Power Management" \
+    "Auto-lock: 5 minutes\nAuto-suspend: $MODE minutes"
