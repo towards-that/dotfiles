@@ -1,6 +1,7 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-i3lock \
+exec i3lock \
+  --nofork \
   --image="$HOME/Pictures/Wallpapers/lockscreen-dark.jpg" \
   --fill \
   --clock \
