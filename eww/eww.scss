@@ -1,0 +1,38 @@
+
+* {
+  all: unset;
+  font-family: "Cascadia Code";
+}
+
+window {
+  background-color: transparent;
+}
+
+.dashboard {
+  padding: 12px;
+  color: #ffffff;
+}
+
+.eyebrow {
+  color: #777777;
+  font-size: 12px;
+  letter-spacing: 4px;
+}
+
+.clock {
+  color: #eeeeee;
+  font-size: 68px;
+  font-weight: 300;
+}
+
+.date {
+  color: #999999;
+  font-size: 15px;
+}
+
+.subtitle {
+  color: #555555;
+  font-size: 13px;
+  margin-top: 12px;
+}
+

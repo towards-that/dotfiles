@@ -1,0 +1,44 @@
+
+;; Live clock
+(defpoll clock :interval "1s"
+  "date '+%H:%M:%S'")
+
+;; Current date
+(defpoll today :interval "60s"
+  "date '+%A, %d %B %Y'")
+
+;; Main dashboard
+(defwidget dashboard []
+  (box :class "dashboard"
+       :orientation "vertical"
+       :spacing 8
+
+    (label :class "eyebrow"
+           :text "YOUR DESKTOP")
+
+    (label :class "clock"
+           :text clock)
+
+    (label :class "date"
+           :text today)
+
+    (label :class "subtitle"
+           :text "Make today count.")
+  )
+)
+
+;; Desktop window
+(defwindow dashboard
+  :monitor 0
+  :stacking "bg"
+  :windowtype "desktop"
+  :geometry (geometry
+    :x "70px"
+    :y "80px"
+    :width "520px"
+    :height "220px"
+    :anchor "top left"
+  )
+  (dashboard)
+)
+

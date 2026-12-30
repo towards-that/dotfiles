@@ -1,0 +1,13 @@
+#!/bin/bash
+
+DEVICE="SYNA3091:00 06CB:82F5 Touchpad"
+
+STATE=$(xinput list-props "$DEVICE" | awk '/Device Enabled \(/ {print $NF}')
+
+if [ "$STATE" -eq 1 ]; then
+    xinput disable "$DEVICE"
+    notify-send "Touchpad OFF"
+else
+    xinput enable "$DEVICE"
+    notify-send "Touchpad ON"
+fi

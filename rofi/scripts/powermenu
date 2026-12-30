@@ -1,0 +1,13 @@
+#!/bin/sh
+
+choice=$(printf " lock\n suspend\n logout\n reboot\n  hibernate\n poweroff" | rofi -dmenu -p "power")
+
+case "$choice" in
+  " lock") bash "$HOME/.config/scripts/lockscreen.sh" ;;
+  " logout") i3-msg exit ;;
+  " reboot") systemctl reboot ;;
+  " suspend") systemctl suspend ;;
+  "  hibernate") systemctl hibernate ;; 
+  " poweroff") systemctl poweroff ;;
+esac
+

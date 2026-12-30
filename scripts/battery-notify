@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+
+# Ensure environment variables are set for dunstify
+export DISPLAY="${DISPLAY:-:0}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
+export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.local/bin"
+
+# Prevent multiple instances
+LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/battery-notify.lock"
+exec 9>"$LOCK_FILE"
+flock -n 9 || exit 0
+
+# Battery to monitor
+BATTERY="BAT0"
+BATTERY_PATH="/org/freedesktop/UPower/devices/battery_${BATTERY}"
+
+# Notification state files
+STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+STATE_20="$STATE_DIR/.bat0_warn_20"
+STATE_10="$STATE_DIR/.bat0_warn_10"
+STATE_5="$STATE_DIR/.bat0_warn_5"
+
+while true; do
+    # Fetch battery info
+    BAT_INFO=$(upower -i "$BATTERY_PATH" 2>/dev/null)
+
+    if [[ -z "$BAT_INFO" ]]; then
+        sleep 60
+        continue
+    fi
+
+    PERCENTAGE=$(echo "$BAT_INFO" | awk '/percentage:/ {print $2}' | tr -d '%')
+    STATE=$(echo "$BAT_INFO" | awk '/state:/ {print $2}')
+
+    # Default to 100 if parsing fails
+    PERCENTAGE=${PERCENTAGE:-100}
+
+    # Only warn while discharging
+    if [[ "$STATE" != "charging" && "$STATE" != "fully-charged" ]]; then
+
+        # ==========================================================
+        # 5% - Start 2-minute countdown
+        # ==========================================================
+        if [[ "$PERCENTAGE" -le 5 ]]; then
+
+            if [[ ! -f "$STATE_5" ]]; then
+                touch "$STATE_5"
+
+                (
+                    for ((remaining=120; remaining>=0; remaining--)); do
+
+                        # Check battery status every second
+                        CURRENT_INFO=$(upower -i "$BATTERY_PATH" 2>/dev/null)
+
+                        CURRENT_STATE=$(echo "$CURRENT_INFO" |
+                            awk '/state:/ {print $2}')
+
+                        CURRENT_PERCENTAGE=$(echo "$CURRENT_INFO" |
+                            awk '/percentage:/ {print $2}' |
+                            tr -d '%')
+
+                        # Cancel countdown if charger is plugged in
+                        if [[ "$CURRENT_STATE" == "charging" ||
+                              "$CURRENT_STATE" == "fully-charged" ]]; then
+
+                            dunstify \
+                                -u normal \
+                                -r 9999 \
+                                "Battery Charging" \
+                                "Hibernation cancelled."
+
+                            rm -f "$STATE_20" "$STATE_10" "$STATE_5"
+                            exit 0
+                        fi
+
+                        minutes=$((remaining / 60))
+                        seconds=$((remaining % 60))
+
+                        countdown=$(printf "%02d:%02d" \
+                            "$minutes" "$seconds")
+
+                        dunstify \
+                            -u critical \
+                            -i battery-empty \
+                            -r 9999 \
+                            "Battery Critical" \
+                            "Battery is at <b>${CURRENT_PERCENTAGE}%</b>.\nHibernating in <b>${countdown}</b>..."
+
+                        sleep 1
+                    done
+
+                    # Final battery check before hibernating
+                    CURRENT_INFO=$(upower -i "$BATTERY_PATH" 2>/dev/null)
+
+                    CURRENT_STATE=$(echo "$CURRENT_INFO" |
+                        awk '/state:/ {print $2}')
+
+                    CURRENT_PERCENTAGE=$(echo "$CURRENT_INFO" |
+                        awk '/percentage:/ {print $2}' |
+                        tr -d '%')
+
+                    if [[ "$CURRENT_STATE" != "charging" &&
+                          "$CURRENT_STATE" != "fully-charged" &&
+                          "$CURRENT_PERCENTAGE" -le 5 ]]; then
+
+                        dunstify \
+                            -u critical \
+                            -i battery-empty \
+                            -r 9999 \
+                            "Hibernating" \
+                            "Saving your session and hibernating now."
+
+                        sleep 2
+                        systemctl hibernate
+                    fi
+
+                ) &
+
+            fi
+
+        # ==========================================================
+        # 10% warning
+        # ==========================================================
+        elif [[ "$PERCENTAGE" -le 10 ]]; then
+
+            if [[ ! -f "$STATE_10" ]]; then
+                dunstify \
+                    -u critical \
+                    -i battery-empty \
+                    "Battery Dangerously Low" \
+                    "${BATTERY} is down to <b>${PERCENTAGE}%</b>!"
+
+                touch "$STATE_10"
+            fi
+
+        # ==========================================================
+        # 20% warning
+        # ==========================================================
+        elif [[ "$PERCENTAGE" -le 20 ]]; then
+
+            if [[ ! -f "$STATE_20" ]]; then
+                dunstify \
+                    -u normal \
+                    -i battery-caution \
+                    "Battery Low" \
+                    "${BATTERY} is down to <b>${PERCENTAGE}%</b>."
+
+                touch "$STATE_20"
+            fi
+
+        # Battery is above 20%, reset warning states
+        else
+            rm -f "$STATE_20" "$STATE_10" "$STATE_5"
+        fi
+
+    else
+        # Battery is charging, reset warning states
+        rm -f "$STATE_20" "$STATE_10" "$STATE_5"
+    fi
+
+    sleep 60
+done
