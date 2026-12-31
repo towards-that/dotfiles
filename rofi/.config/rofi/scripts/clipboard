@@ -1,11 +1,54 @@
 #!/usr/bin/env bash
 
-get_clipboard() {
-    copyq eval -- '
+set -euo pipefail
+
+if ! command -v copyq >/dev/null 2>&1; then
+    notify-send "Clipboard" "CopyQ is not installed." 2>/dev/null || true
+    exit 1
+fi
+
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/rofi-clipboard.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+make_thumbnail() {
+    local row="$1"
+    local src="$TMP_DIR/item-$row.png"
+    local dest="$TMP_DIR/thumb-$row.png"
+
+    copyq read image/png "$row" > "$src" 2>/dev/null || return 1
+    [[ -s "$src" ]] || return 1
+
+    if command -v magick >/dev/null 2>&1; then
+        magick "$src" -thumbnail 64x64 -background none "$dest" >/dev/null 2>&1 || return 1
+    elif command -v convert >/dev/null 2>&1; then
+        convert "$src" -thumbnail 64x64 -background none "$dest" >/dev/null 2>&1 || return 1
+    else
+        return 1
+    fi
+
+    printf '%s\n' "$dest"
+}
+
+build_items() {
+    local row kind label thumb dims
+
+    while IFS=$'\t' read -r row kind label; do
+        [[ -n "$row" ]] || continue
+
+        if [[ "$kind" == "image" ]]; then
+            if thumb="$(make_thumbnail "$row")"; then
+                dims="$(magick identify -format '%wx%h' "$TMP_DIR/item-$row.png" 2>/dev/null || true)"
+                label="Image${dims:+ ($dims)}"
+                printf '%s  %s\0icon\x1f%s\n' "$row" "$label" "$thumb"
+            else
+                printf '%s  Image\0icon\x1fimage-x-generic\n' "$row"
+            fi
+        else
+            printf '%s  %s\0icon\x1ftext-x-generic\n' "$row" "$label"
+        fi
+    done < <(copyq eval -- '
         for (var i = 0; i < size(); ++i) {
             var formats = getItem(i);
-            
-            // Check if item contains an image
             var isImage = false;
             for (var f in formats) {
                 if (f.indexOf("image/") === 0) {
@@ -13,55 +56,55 @@ get_clipboard() {
                     break;
                 }
             }
-
             if (isImage) {
-                // Rofi system icon + simple Image label
-                print((i + 1) + "  Image\0icon\x1fimage-x-generic\n");
+                print((i + 1) + "\timage\tImage\n");
             } else {
-                var text = str(read(i));
-                text = text.replace(/\n/g, " ");
-                if (text.trim() === "") {
-                    text = "[Empty / Binary Data]";
-                }
-                print((i + 1) + "  " + text + "\n");
+                var text = str(read(i)).replace(/\s+/g, " ").trim();
+                if (text.length > 90) text = text.slice(0, 87) + "...";
+                if (!text) text = "[Empty / Binary Data]";
+                print((i + 1) + "\ttext\t" + text + "\n");
             }
         }
-    '
+    ')
 }
 
 while true; do
+    exit_code=0
     selection=$(
-        get_clipboard | rofi -dmenu \
+        build_items | rofi -dmenu \
             -i \
             -p "Clipboard" \
             -show-icons \
             -kb-custom-1 "Alt+Delete" \
-            -mesg "<b>Enter</b>: Copy | <b>Alt+Del</b>: Delete Item"
-    )
+            -mesg "<b>Enter</b>: Copy | <b>Alt+Del</b>: Delete | <b>Esc</b>: Close"
+    ) || exit_code=$?
 
-    exit_code=$?
+    if [[ -z "$selection" ]] || { [[ "$exit_code" -ne 0 ]] && [[ "$exit_code" -ne 10 ]]; }; then
+        exit 0
+    fi
 
-    [ -z "$selection" ] || [ $exit_code -eq 1 ] && exit 0
-
-    index=$(printf "%s" "$selection" | awk '{print $1}')
+    index="$(printf '%s' "$selection" | awk '{print $1}')"
+    if ! [[ "$index" =~ ^[0-9]+$ ]]; then
+        continue
+    fi
     copyq_index=$((index - 1))
 
-    case $exit_code in
-        0) 
-            copyq select "$copyq_index"
-            
-            if command -v xclip &>/dev/null; then
-                is_img=$(copyq eval -- "var formats = getItem($copyq_index); for (var f in formats) { if (f.indexOf('image/') === 0) print('true'); }")
-                if [ "$is_img" = "true" ]; then
-                    copyq encoded "image/png" "$copyq_index" | xclip -selection clipboard -t image/png
-                fi
-            fi
-            
-            notify-send "Clipboard" "Selected item #$index"
+    case "$exit_code" in
+        0)
+            copyq select "$copyq_index" >/dev/null 2>&1 || true
             exit 0
             ;;
-        10) 
-            copyq remove "$copyq_index"
+        10)
+            confirm=$(
+                printf 'No\nYes\n' | rofi -dmenu \
+                    -i \
+                    -p "Delete item #$index?" \
+                    -mesg "This cannot be undone."
+            ) || true
+
+            if [[ "$confirm" == "Yes" ]]; then
+                copyq remove "$copyq_index" >/dev/null 2>&1 || true
+            fi
             ;;
     esac
 done

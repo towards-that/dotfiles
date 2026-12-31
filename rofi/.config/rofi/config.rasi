@@ -1,6 +1,6 @@
 configuration {
     modi: [drun, run, window, filebrowser];
-    show-icons: false;
+    show-icons: true;
     font: "MesloLGS Nerd Font Mono 13";
 
     case-sensitive: false;
