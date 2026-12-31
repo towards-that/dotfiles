@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+get_interface() {
+    local iface
+    iface="$(ip route get 1.1.1.1 2>/dev/null |
+        awk '{ for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i + 1); exit } }')"
+    printf '%s\n' "${iface:-wlp58s0}"
+}
+
+case "${1:-}" in
+    -d|-m)
+        iface="$(get_interface)"
+        flag="$1"
+        exec kitty --hold -e vnstat -i "$iface" "$flag"
+        ;;
+esac
+
+iface="$(get_interface)"
+vnstat -i "$iface" --oneline 2>/dev/null |
+    awk -F';' 'NF >= 6 { print $6; found = 1 } END { if (!found) print "0 B" }'

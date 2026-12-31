@@ -34,6 +34,9 @@ exec --no-startup-id copyq
 # Night light
 exec --no-startup-id gammastep -O 5000
 
+# Status bar
+exec --no-startup-id $polybar/launch_polybar
+
 
 # INPUT DEVICES
 
