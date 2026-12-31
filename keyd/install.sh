@@ -1,16 +1,26 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LAYOUT="${1:-qwerty}"
+TARGET="$DIR/layouts/$LAYOUT.conf"
+LINK="/etc/keyd/default.conf"
+
+if [[ ! -f "$TARGET" ]]; then
+    echo "Unknown keyd layout: $LAYOUT" >&2
+    echo "Available layouts:" >&2
+    for f in "$DIR"/layouts/*.conf; do
+        [[ -e "$f" ]] || continue
+        printf '  - %s\n' "$(basename "$f" .conf)" >&2
+    done
+    exit 1
+fi
 
 sudo install -d -m 755 /etc/keyd
-
-sudo install -o root -g root -m 644 \
-    "$DIR/etc/keyd/default.conf" \
-    /etc/keyd/default.conf
-
+sudo ln -sfn "$TARGET" "$LINK"
 sudo systemctl enable --now keyd
-sudo keyd reload
+sudo systemctl restart keyd
 
-echo "Keyd configuration installed successfully."
+echo "Installed keyd layout '$LAYOUT' -> $TARGET"
+echo "Active configuration: $LINK"

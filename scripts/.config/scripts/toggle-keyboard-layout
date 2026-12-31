@@ -2,29 +2,69 @@
 
 set -euo pipefail
 
-DOTFILES="$HOME/.dotfiles/keyd"
 LINK="/etc/keyd/default.conf"
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+DOTFILES="${DOTFILES_DIR:-$(cd "$(dirname "$SCRIPT_PATH")/../../.." && pwd)}"
+LAYOUT_DIR="$DOTFILES/keyd/layouts"
 
-layouts=(
-    qwerty
-    dvorak
-    gallium
-    pine
-)
+# Preferred order, followed by any extra layouts found on disk.
+layouts=()
+for name in qwerty dvorak gallium pine; do
+    [[ -f "$LAYOUT_DIR/$name.conf" ]] && layouts+=("$name")
+done
+for file in "$LAYOUT_DIR"/*.conf; do
+    [[ -e "$file" ]] || continue
+    name="$(basename "$file" .conf)"
+    found=0
+    for existing in "${layouts[@]}"; do
+        [[ "$existing" == "$name" ]] && found=1 && break
+    done
+    (( found )) || layouts+=("$name")
+done
 
-current="$(basename "$(readlink -f "$LINK")" .conf)"
+if (( ${#layouts[@]} == 0 )); then
+    echo "No keyd layouts found in $LAYOUT_DIR" >&2
+    exit 1
+fi
+
+list_layouts() {
+    printf '%s\n' "${layouts[@]}"
+}
 
 layout_exists() {
-    local layout="$1"
-
-    for l in "${layouts[@]}"; do
-        [[ "$l" == "$layout" ]] && return 0
+    local wanted="$1" layout
+    for layout in "${layouts[@]}"; do
+        [[ "$layout" == "$wanted" ]] && return 0
     done
-
     return 1
 }
 
+current_layout() {
+    local target
+
+    if [[ -L "$LINK" ]]; then
+        target="$(readlink -f "$LINK")"
+        if [[ "$(dirname "$target")" == "$(readlink -f "$LAYOUT_DIR")" ]]; then
+            basename "$target" .conf
+            return
+        fi
+    fi
+
+    if [[ -f "$LINK" ]]; then
+        local layout
+        for layout in "${layouts[@]}"; do
+            if cmp -s "$LINK" "$LAYOUT_DIR/$layout.conf"; then
+                echo "$layout"
+                return
+            fi
+        done
+    fi
+
+    echo "unknown"
+}
+
 next_layout() {
+    local current="$1" i
     for i in "${!layouts[@]}"; do
         if [[ "${layouts[$i]}" == "$current" ]]; then
             echo "${layouts[$(((i + 1) % ${#layouts[@]}))]}"
@@ -32,9 +72,25 @@ next_layout() {
         fi
     done
 
-    # Fallback if current layout isn't recognized
     echo "${layouts[0]}"
 }
+
+case "${1:-}" in
+    --list)
+        list_layouts
+        exit 0
+        ;;
+    --current)
+        echo "$(current_layout)"
+        exit 0
+        ;;
+    --help|-h)
+        echo "Usage: $(basename "$0") [layout] [--list] [--current]"
+        exit 0
+        ;;
+esac
+
+current="$(current_layout)"
 
 if [[ $# -gt 0 ]]; then
     next="$1"
@@ -43,11 +99,13 @@ if [[ $# -gt 0 ]]; then
         echo "Unknown layout: $next"
         echo
         echo "Available layouts:"
-        printf '  • %s\n' "${layouts[@]}"
+        for layout in "${layouts[@]}"; do
+            printf '  - %s\n' "$layout"
+        done
         exit 1
     fi
 else
-    next="$(next_layout)"
+    next="$(next_layout "$current")"
 fi
 
 if [[ "$current" == "$next" ]]; then
@@ -59,15 +117,18 @@ echo "Current layout : $current"
 echo "Switching to   : $next"
 echo
 
-# Pre-resolve target path in non-root environment
-target_file="$DOTFILES/$next.conf"
+target_file="$LAYOUT_DIR/$next.conf"
 
-# Link config AND restart keyd service under a single pkexec call
-pkexec sh -c "ln -sfn '$target_file' '$LINK' && systemctl restart keyd"
+if [[ ! -f "$target_file" ]]; then
+    echo "Layout file not found: $target_file" >&2
+    exit 1
+fi
 
-notify-send \
-    "Keyboard Layout" \
-    "$current → $next"
+# Link config AND restart keyd service under a single pkexec call.
+pkexec sh -c 'ln -sfn "$1" "$2" && systemctl restart keyd' sh "$target_file" "$LINK"
+
+command -v notify-send >/dev/null 2>&1 && \
+    notify-send "Keyboard Layout" "$current → $next" || true
 
 echo
 echo "✓ Successfully switched to '$next'."
