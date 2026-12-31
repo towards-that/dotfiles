@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+CLASS="dropdown"
+
+toggle_dropdown() {
+    i3-msg -q "[class=\"^${CLASS}$\"] scratchpad show" >/dev/null 2>&1
+}
+
+# Toggle an existing dropdown terminal.
+if toggle_dropdown; then
+    exit 0
+fi
+
+# No existing dropdown: launch one and wait for i3's for_window rule to move it
+# into the scratchpad before showing it.
+kitty --class "$CLASS" --title "Dropdown" >/dev/null 2>&1 &
+
+for _ in {1..100}; do
+    if toggle_dropdown; then
+        exit 0
+    fi
+    sleep 0.05
+done
+
+echo "Dropdown terminal did not appear in time." >&2
+exit 1

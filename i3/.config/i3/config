@@ -170,6 +170,9 @@ bindsym $mod+semicolon focus mode_toggle
 bindsym $mod+o move scratchpad
 bindsym $mod+i scratchpad show
 
+# Dropdown terminal
+bindsym $mod+grave exec --no-startup-id $scripts/dropdown-terminal
+
 
 # WORKSPACES
 
@@ -272,6 +275,9 @@ client.urgent             $urgent-bg-color       $urgent-bg-color     $text-colo
 # Floating applications
 for_window [class="Thunar"] floating enable
 for_window [class="copyq"] floating enable, resize set 500 600
+
+# Dropdown terminal (quick-access scratchpad window)
+for_window [class="^dropdown$"] floating enable, border pixel 2, resize set 80 ppt 60 ppt, move scratchpad
 
 # Window title formatting
 for_window [class=".*"] title_format "  %title"
