@@ -80,6 +80,11 @@ bindsym $mod+u exec --no-startup-id $rofi/powermenu
 bindsym $mod+v exec --no-startup-id $rofi/clipboard
 bindsym $mod+Shift+v exec --no-startup-id copyq toggle
 
+# Notifications
+bindsym $mod+n exec --no-startup-id dunstctl history-pop
+bindsym $mod+Shift+n exec --no-startup-id dunstctl close-all
+bindsym $mod+x exec --no-startup-id dunstctl set-paused toggle
+
 # Keyboard layout
 bindsym $mod+t exec --no-startup-id $rofi/keyboard-layout
 
