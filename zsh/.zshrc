@@ -14,7 +14,8 @@ fi
 ### THEME (Powerlevel10k)
 ### ================================
 # Fixed: System-wide Arch p10k location
-source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+[[ -r /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme ]] &&
+  source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
 
 ### ================================
@@ -43,6 +44,8 @@ SAVEHIST=10000
 setopt share_history
 setopt hist_ignore_dups
 setopt hist_expire_dups_first
+setopt hist_ignore_space
+setopt hist_reduce_blanks
 setopt hist_verify
 setopt inc_append_history
 
@@ -50,7 +53,8 @@ setopt inc_append_history
 ### TAB COMPLETION
 ### ================================
 autoload -Uz compinit
-compinit
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"
+compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zcompdump"
 
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' menu select
@@ -77,15 +81,17 @@ bindkey '^[OB' down-line-or-beginning-search
 ### PLUGINS 
 ### ================================
 # Fixed: Arch Zsh plugin locations
-source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+[[ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
+  source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+[[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
+  source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 ### ================================
 ### FZF (Fuzzy everything)
 ### ================================
 # Fixed: Arch FZF script locations
-source /usr/share/fzf/key-bindings.zsh
-source /usr/share/fzf/completion.zsh
+[[ -r /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
+[[ -r /usr/share/fzf/completion.zsh ]] && source /usr/share/fzf/completion.zsh
 
 # Fixed: On Arch, fd-find binary is 'fd'
 export FZF_DEFAULT_COMMAND="fd --hidden --exclude .git"
@@ -130,6 +136,7 @@ eval "$(zoxide init zsh)"
 alias c="z"
 
 export EDITOR="nvim"
+export VISUAL="nvim"
 
 y() {
   local tmp="$(mktemp -t yazi-cwd.XXXXXX)"
@@ -147,17 +154,20 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
 
 export GOPATH="$HOME/go"
-export PATH="$PATH:$GOPATH/bin"
-export PATH="/home/shreyas/.local/bin:$PATH"
+typeset -U path
+export PATH="$HOME/.config/scripts:$HOME/.local/bin:$GOPATH/bin:$PATH"
 
 [ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
 
 ### ================================
 ### HOOKS
 ### ================================
-function precmd() {
-  echo -ne '\e[6 q'
+cursor_shape_precmd() {
+  print -n '\e[6 q'
 }
+
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd cursor_shape_precmd
 
 # Bind Home and End keys for standard terminals
 bindkey "^[[H" beginning-of-line
@@ -169,4 +179,4 @@ bindkey "^H" backward-kill-word
 bindkey "^[[3;5~" kill-word
 
 # opencode
-export PATH=/home/shreyas/.opencode/bin:$PATH
+export PATH="$HOME/.opencode/bin:$PATH"
