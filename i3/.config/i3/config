@@ -119,6 +119,9 @@ bindsym $mod+Shift+F2 exec --no-startup-id flameshot full -c
 
 # WINDOW MANAGEMENT
 
+# Return to the previous workspace when switching to the active one
+workspace_auto_back_and_forth yes
+
 # Close focused window
 bindsym $mod+q kill
 
@@ -263,7 +266,7 @@ set $focus-color #6d7179
 # Class                   Border                 Background           Text                 Indicator
 client.focused            $border-color          $bg-color            $text-color          $focus-color
 client.unfocused          $inactive-border-color $inactive-bg-color   $inactive-text-color $focus-color
-client.focused_inactive   $inactive-bg-color     $inactive-bg-color   $inactive-text-color #00ff00
+client.focused_inactive   $inactive-bg-color     $inactive-bg-color   $inactive-text-color $focus-color
 client.urgent             $urgent-bg-color       $urgent-bg-color     $text-color          #ff0000
 
 # Optional border-only appearance
