@@ -36,13 +36,13 @@ SUSPEND_TIME=$((MODE * 60))
 xset +dpms
 xset dpms "$SUSPEND_TIME" "$SUSPEND_TIME" "$SUSPEND_TIME"
 
-# Automatic screen lock
+# Automatic screen lock (xss-lock handles the session lock event)
 xidlehook \
     --detect-sleep \
     --not-when-fullscreen \
     --not-when-audio \
     --timer "$LOCK_TIME" \
-    '"$HOME/.config/scripts/lockscreen.sh"' '' &
+    'loginctl lock-session' '' &
 
 # Automatic suspension
 xidlehook \
