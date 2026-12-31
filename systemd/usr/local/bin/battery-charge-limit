@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+CONFIG="${BATTERY_CHARGE_LIMIT_CONFIG:-/etc/battery-charge-limit.conf}"
+DEFAULT_LIMIT=80
+CHARGE_LIMIT="$DEFAULT_LIMIT"
+
+if [[ -r "$CONFIG" ]]; then
+    # shellcheck source=/dev/null
+    source "$CONFIG"
+    CHARGE_LIMIT="${CHARGE_LIMIT:-$DEFAULT_LIMIT}"
+fi
+
+if ! [[ "$CHARGE_LIMIT" =~ ^[0-9]+$ ]] || (( CHARGE_LIMIT < 40 || CHARGE_LIMIT > 100 )); then
+    echo "Invalid CHARGE_LIMIT '$CHARGE_LIMIT' (expected an integer between 40 and 100)." >&2
+    exit 1
+fi
+
+found=0
+
+for threshold_file in /sys/class/power_supply/BAT*/charge_control_end_threshold; do
+    [[ -e "$threshold_file" ]] || continue
+    found=1
+
+    battery_dir="${threshold_file%/*}"
+    battery_name="$(basename "$battery_dir")"
+
+    if [[ ! -w "$threshold_file" ]]; then
+        echo "Cannot write $threshold_file (run as root)." >&2
+        exit 1
+    fi
+
+    echo "$CHARGE_LIMIT" > "$threshold_file"
+    echo "Set $battery_name charge limit to ${CHARGE_LIMIT}%"
+done
+
+if (( ! found )); then
+    echo "Battery charge limit is not supported by this laptop (no charge_control_end_threshold in sysfs)."
+fi
